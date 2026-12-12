@@ -1,12 +1,12 @@
-# GoHighLevel replacement parity checklist
+# CRM and notification readiness checklist
 
-Updated: 2026-11-02 (America/New_York)
+Updated: 2026-12-12
 
 ## Safety state
 
 - Production Supabase is healthy and remains the system of record.
 - `CRM_MESSAGING_ENABLED` is not enabled. No first-party outbound message has been sent.
-- Legacy HighLevel functions, columns, credentials, and triggers remain available for rollback.
+- Do not route new sends to the retired CRM. Preserve existing records and checkpoints.
 - Controlled tests must use one explicitly authorized recipient. Never test against existing customers.
 
 ## Current signup path
@@ -20,7 +20,7 @@ Updated: 2026-11-02 (America/New_York)
 | SMS consent | Dedicated optional checkbox records versioned transactional consent evidence | Ready in repository; frontend deploy pending | Final legal/compliance approval of disclosure |
 | Signup CRM event/audit | New signups create idempotent `user.signed_up` and `crm.signup.captured` records | Live for future signups | None |
 | Welcome/confirmation message | Supabase Auth confirmation email; no duplicate CRM welcome while messaging is disabled | Safe | Resend only if a separate branded lifecycle email is approved |
-| Phone login | Production still uses HighLevel; replacement Twilio implementation is prepared but not deployed | Blocked | Twilio account, approved sender, credentials, callback URLs |
+| Phone login | SMS sign-in is not operational; keep email sign-in available | Blocked | Verify phones explicitly against existing accounts before enabling OTP. Do not trust listing contact numbers for login. |
 
 ## Messaging parity matrix
 
@@ -31,9 +31,9 @@ Updated: 2026-11-02 (America/New_York)
 | Email confirmation/resend | Supabase Auth confirmation and `auth.resend` | Repository-ready | Deploy frontend; verify SMTP configuration and link redirects |
 | Listing submitted/approved/rejected | Provider-neutral templates and audited messages | Code deployed, sends disabled | Resend credentials; controlled event tests |
 | Owner inquiry alert | Email and consent-gated SMS templates | Code deployed, sends disabled | Connect and verify the production inquiry caller |
-| Review notification | Email and consent-gated SMS templates | Code deployed, sends disabled | Add parallel first-party review trigger before HighLevel removal |
-| Booking requested/confirmed | Email and consent-gated SMS templates | Code deployed, sends disabled | Add parallel first-party booking triggers before HighLevel removal |
-| Admin invitation | Resend/Twilio path with HighLevel fallback | Code present, sends disabled | Provider credentials; consent decision for invited-recipient SMS |
+| Review notification | Email and consent-gated SMS templates | Code deployed, sends disabled | Add parallel first-party review trigger |
+| Booking requested/confirmed | Email and consent-gated SMS templates | Code deployed, sends disabled | Add parallel first-party booking triggers |
+| Admin invitation | First-party email/SMS path | Code present, sends disabled | Provider credentials; consent decision for invited-recipient SMS |
 | Outbound suppression | Active email/SMS suppression checked before every CRM delivery and retry | Live schema and deployed function | End-to-end STOP test |
 | Inbound SMS | Signature-verified Twilio webhook creates contact, conversation, inbound message, audit record | Deployed fail-closed | Twilio auth token, sender, webhook configuration |
 | STOP/START | Records suppression plus withdrawn/granted transactional consent; honors Twilio Advanced Opt-Out | Deployed fail-closed | Confirm Messaging Service Advanced Opt-Out configuration |
@@ -42,7 +42,6 @@ Updated: 2026-11-02 (America/New_York)
 | Retries | Admin-only, maximum three, failed-only, provider-ID guard, consent/suppression recheck | Backend deployed; UI deploy pending | Controlled failure/retry test |
 | Admin monitoring | Provider-neutral sent/received/failed/skipped state plus callback-error and suppression counts | Backend deployed; UI deploy pending | Add dashboard cards if operators need continuous monitoring |
 | Audit history | Actor, request ID, before/after state and provider webhook actions | Live | Retention period decision |
-| HighLevel rollback | Legacy functions/triggers remain enabled | Live | Remove only after observation window |
 
 ## Controlled end-to-end acceptance test
 
@@ -52,7 +51,7 @@ Do not start until Twilio/Resend secrets and an approved test recipient are avai
 2. Confirm `auth.users`, `public.users`, `crm_contacts`, `user.signed_up`, and `crm.signup.captured` reconcile to one identity.
 3. Confirm the selected SMS consent state and exact evidence record.
 4. Confirm Supabase Auth delivers one verification email and the link creates a valid session.
-5. Request phone login; verify rate-limit event, outbound message, delivery attempt, Twilio SID, callback progression, and successful magic-link session.
+5. Test phone sign-in separately: verify an enrolled test phone can sign in, an unlinked phone cannot, and email access still works.
 6. Send an inbound ordinary reply; verify one provider event, one inbound message, one conversation update, and one audit row.
 7. Send `HELP`; verify audit state and exactly one provider or fallback response.
 8. Send `STOP`; verify active suppression and withdrawn consent, then prove subsequent outbound SMS is skipped.
@@ -72,7 +71,7 @@ Do not start until Twilio/Resend secrets and an approved test recipient are avai
 - Consent wording, HELP text, retention, support ownership, and allowed message categories are approved.
 - All acceptance tests pass with `CRM_MESSAGING_ENABLED=true` only for the controlled test window.
 - A fresh rollback checkpoint is recorded immediately before routing production events to the new providers.
-- HighLevel remains available through an agreed observation window; no data or credential is removed during that window.
+- Use email as the fallback while the SMS replacement is tested. Preserve rollback and audit records.
 
 ## Explicit user/compliance decisions
 
