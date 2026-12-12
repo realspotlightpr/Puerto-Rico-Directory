@@ -18,11 +18,14 @@ import {
 
 function readLang(): "en" | "es" {
   try {
+    const stored = window.localStorage.getItem("language");
+    if (stored === "en" || stored === "es") return stored;
     const m = document.cookie.match(/googtrans=\/[a-z]+\/([a-z]+)/i);
     return m && m[1].toLowerCase() === "es" ? "es" : "en";
   } catch { return "en"; }
 }
 function setLang(lang: "en" | "es") {
+  try { window.localStorage.setItem("language", lang); } catch { /* cookie fallback */ }
   const host = window.location.hostname;
   const past = "expires=Thu, 01 Jan 1970 00:00:00 GMT";
   if (lang === "en") {
@@ -41,8 +44,8 @@ function LangToggle({ className = "" }: { className?: string }) {
   const current = typeof document !== "undefined" ? readLang() : "en";
   return (
     <div className={`inline-flex items-center rounded-full border border-border overflow-hidden text-xs font-semibold ${className}`}>
-      <button type="button" onClick={() => setLang("en")} className={`px-2.5 py-1 transition-colors ${current === "en" ? "bg-primary text-white" : "text-muted-foreground hover:bg-muted"}`}>EN</button>
-      <button type="button" onClick={() => setLang("es")} className={`px-2.5 py-1 transition-colors ${current === "es" ? "bg-primary text-white" : "text-muted-foreground hover:bg-muted"}`}>ES</button>
+      <button type="button" onClick={() => setLang("en")} aria-pressed={current === "en"} className={`px-2.5 py-1 transition-colors ${current === "en" ? "bg-primary text-white" : "text-muted-foreground hover:bg-muted"}`}>EN</button>
+      <button type="button" onClick={() => setLang("es")} aria-pressed={current === "es"} className={`px-2.5 py-1 transition-colors ${current === "es" ? "bg-primary text-white" : "text-muted-foreground hover:bg-muted"}`}>ES</button>
     </div>
   );
 }

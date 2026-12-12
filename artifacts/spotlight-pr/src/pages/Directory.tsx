@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { MUNICIPALITIES } from "@/lib/constants";
+import { BUSINESS_SELECT } from "@/lib/businessProjection";
 import { supabase } from "@/lib/supabase";
 import { BusinessCard } from "@/components/business/BusinessCard";
 import { useDebounce } from "@/hooks/use-debounce";
@@ -14,7 +15,9 @@ type BusinessRow = {
   slug: string | null;
   name: string;
   description: string | null;
-  category_name: string | null;
+  categories: { name: string } | null;
+  is_claimed: boolean;
+  business_verifications: { verified_at: string } | null;
   municipality: string | null;
   address: string | null;
   phone: string | null;
@@ -34,7 +37,9 @@ const mapBusiness = (b: BusinessRow) => ({
   slug: b.slug,
   name: b.name,
   description: b.description,
-  categoryName: b.category_name,
+  categoryName: b.categories?.name,
+  isClaimed: b.is_claimed,
+  isVerified: !!b.business_verifications?.verified_at,
   municipality: b.municipality,
   address: b.address,
   phone: b.phone,
@@ -60,11 +65,11 @@ interface QuickFilter {
 
 const QUICK_FILTERS: QuickFilter[] = [
   { label: "All", emoji: "✨" },
-  { label: "Restaurants", emoji: "🍽", category: "restaurants-food" },
-  { label: "Shopping", emoji: "🛍", category: "shopping-retail" },
-  { label: "Health & Beauty", emoji: "💆", category: "health-beauty" },
+  { label: "Restaurants", emoji: "🍽", category: "restaurants" },
+  { label: "Shopping", emoji: "🛍", category: "retail-shopping" },
+  { label: "Health & Beauty", emoji: "💆", category: "beauty-spa" },
   { label: "Services", emoji: "🔧", category: "professional-services" },
-  { label: "Cafés", emoji: "☕", search: "coffee" },
+  { label: "Cafés", emoji: "☕", category: "cafes-bakeries" },
   { label: "Featured", emoji: "🌟", featured: "true" },
   { label: "San Juan", emoji: "🏙", municipality: "San Juan" },
   { label: "Ponce", emoji: "🎭", municipality: "Ponce" },
@@ -100,6 +105,11 @@ export default function Directory() {
   }, [debouncedSearch, category, municipality, featured, page]);
 
   const [categoriesData, setCategoriesData] = useState<{ categories: { id: string; name: string }[] }>({ categories: [] });
+  useEffect(() => {
+    void supabase.from("categories").select("slug,name").order("name").then(({ data: cats }) => {
+      setCategoriesData({ categories: (cats ?? []).map(cat => ({ id: cat.slug, name: cat.name })) });
+    });
+  }, []);
   const [data, setData] = useState<{ businesses: any[]; total: number; totalPages: number }>({ businesses: [], total: 0, totalPages: 1 });
   const [isLoading, setIsLoading] = useState(true);
   const [isError, setIsError] = useState(false);
@@ -112,13 +122,19 @@ export default function Directory() {
 
         let query = supabase
           .from("businesses")
-          .select("*", { count: "exact" })
+          .select(BUSINESS_SELECT, { count: "exact" })
+          .is("archived_at", null)
           .eq("status", "approved");
 
         if (debouncedSearch) query = query.ilike("name", `%${debouncedSearch}%`);
         if (municipality !== "all") query = query.eq("municipality", municipality);
         if (featured === "true") query = query.eq("featured", true);
-        if (category !== "all") query = query.eq("category_name", category);
+        if (category !== "all") {
+          const { data: cat, error: categoryError } = await supabase.from("categories")
+            .select("id").eq("slug", category).maybeSingle();
+          if (categoryError) throw categoryError;
+          query = query.eq("category_id", cat?.id ?? -1);
+        }
 
         const limit = 12;
         const from = (page - 1) * limit;
@@ -134,8 +150,6 @@ export default function Directory() {
           totalPages: Math.max(1, Math.ceil((count ?? mapped.length) / limit)),
         });
 
-        const distinct = Array.from(new Set((rows ?? []).map((r: any) => r.category_name).filter(Boolean)));
-        setCategoriesData({ categories: distinct.map((name) => ({ id: String(name), name: String(name) })) });
       } catch (e) {
         console.error("Failed loading directory from Supabase", e);
         setIsError(true);
@@ -150,11 +164,10 @@ export default function Directory() {
   const handleSurpriseMe = async () => {
     setSurpriseMeLoading(true);
     try {
-      const res = await fetch(`${import.meta.env.BASE_URL}api/businesses/random`);
-      if (res.ok) {
-        const business = await res.json();
-        setLocation(`/businesses/${business.slug || business.id}`);
-      }
+      const matches = data.businesses;
+      if (!matches.length) return;
+      const business = matches[Math.floor(Math.random() * matches.length)];
+      setLocation(`/businesses/${business.slug || business.id}`);
     } catch {
       // silent fail
     } finally {

@@ -62,10 +62,11 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     // Initialize from localStorage or browser detection
     if (typeof window === "undefined") return "en";
     
-    const stored = localStorage.getItem("language") as Language | null;
-    if (stored && (stored === "en" || stored === "es")) {
-      return stored;
-    }
+    try {
+      const stored = localStorage.getItem("language");
+      if (stored === "en" || stored === "es") return stored;
+    } catch { /* browser storage unavailable */ }
+    if (/(?:^|;\s*)googtrans=\/[a-z]+\/es(?:;|$)/i.test(document.cookie)) return "es";
     
     // Auto-detect from browser
     const browserLang = typeof navigator !== "undefined" ? navigator.language.toLowerCase() : "en";
@@ -75,7 +76,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
   // Save to localStorage when language changes
   useEffect(() => {
-    localStorage.setItem("language", language);
+    try { localStorage.setItem("language", language); } catch { /* browser storage unavailable */ }
   }, [language]);
 
   const setLanguage = (lang: Language) => {

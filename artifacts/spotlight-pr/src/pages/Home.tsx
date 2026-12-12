@@ -3,6 +3,7 @@ import { useLocation, Link } from "wouter";
 import { Search, MapPin, Shuffle, ArrowRight, Sparkles, Store, Compass } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { BUSINESS_SELECT } from "@/lib/businessProjection";
 import { supabase } from "@/lib/supabase";
 import { BusinessCard } from "@/components/business/BusinessCard";
 
@@ -12,7 +13,7 @@ const mapBiz = (b: any) => ({
   municipality: b.municipality, coverUrl: b.cover_url, logoUrl: b.logo_url,
   averageRating: b.average_rating, reviewCount: b.review_count,
   featured: b.featured, status: b.status, phone: b.phone,
-  description: b.description, isClaimed: b.is_claimed,
+  description: b.description, isClaimed: b.is_claimed, isVerified: !!b.business_verifications?.verified_at,
 });
 
 const DISCOVER = [
@@ -38,8 +39,8 @@ export default function Home() {
     (async () => {
       try {
         const [{ data: feat }, { data: recent }, { data: c }, { data: a }] = await Promise.all([
-          supabase.from("businesses").select("*, categories(name)").eq("status", "approved").eq("featured", true).limit(8),
-          supabase.from("businesses").select("*, categories(name)").eq("status", "approved").order("created_at", { ascending: false }).limit(8),
+          supabase.from("businesses").select(BUSINESS_SELECT).is("archived_at", null).eq("status", "approved").eq("featured", true).limit(8),
+          supabase.from("businesses").select(BUSINESS_SELECT).is("archived_at", null).eq("status", "approved").order("created_at", { ascending: false }).limit(8),
           supabase.from("categories").select("id, name, slug").order("id"),
           supabase.from("activities").select("id, name, slug, activity_type, municipality, featured, image_url").eq("status", "approved").order("featured", { ascending: false }).limit(6),
         ]);

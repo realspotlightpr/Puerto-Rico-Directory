@@ -1,5 +1,6 @@
+import { OwnerAccess } from "@/components/auth/OwnerAccess";
 import { useState, useEffect, useCallback } from "react";
-import { useRoute, useLocation, Link } from "wouter";
+import { useRoute, Link } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -1176,7 +1177,6 @@ function FormBuilderTab({ businessId }: { businessId: number }) {
 
 export default function ManageBusiness() {
   const [, params] = useRoute("/manage/:id");
-  const [, setLocation] = useLocation();
   const { user, isAuthenticated, isLoading: authLoading, getToken } = useAuth();
   const { toast } = useToast();
   const id = parseInt(params?.id ?? "0");
@@ -1515,14 +1515,6 @@ export default function ManageBusiness() {
     }
   };
 
-  // Redirect if not owner
-  useEffect(() => {
-    if (!authLoading && !isAuthenticated) setLocation("/");
-    if (business && user && business.ownerId !== user.id && user.role !== "admin") {
-      setLocation("/dashboard");
-    }
-  }, [authLoading, isAuthenticated, business, user, setLocation]);
-
   // Sync hours from business data
   useEffect(() => {
     if (business?.hours) setHours(business.hours as Record<string, string>);
@@ -1658,6 +1650,9 @@ export default function ManageBusiness() {
       </div>
     );
   }
+
+  if (!isAuthenticated) return <OwnerAccess />;
+  if (business && (!user || (business.ownerId !== user.id && user.role !== "admin"))) return <OwnerAccess denied />;
 
   if (!business) {
     return (

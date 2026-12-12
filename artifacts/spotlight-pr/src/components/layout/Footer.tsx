@@ -51,7 +51,7 @@ export function Footer() {
               <li><Link href="/business" className="text-sm text-muted-foreground hover:text-primary transition-colors">For Businesses</Link></li>
               <li><Link href="/spotlight-plus" className="text-sm text-muted-foreground hover:text-primary transition-colors">Spotlight Plus</Link></li>
               <li><Link href="/list-your-business" className="text-sm text-muted-foreground hover:text-primary transition-colors">Add Your Business</Link></li>
-              <li><Link href="/list-your-business" className="text-sm text-muted-foreground hover:text-primary transition-colors">Claim Your Listing</Link></li>
+              <li><Link href="/claim-your-business" className="text-sm text-muted-foreground hover:text-primary transition-colors">Claim Your Listing</Link></li>
               <li><Link href="/dashboard" className="text-sm text-muted-foreground hover:text-primary transition-colors">Business Dashboard</Link></li>
               <li><a href="mailto:realspotlightpr@gmail.com" className="text-sm text-muted-foreground hover:text-primary transition-colors">Contact Us</a></li>
             </ul>

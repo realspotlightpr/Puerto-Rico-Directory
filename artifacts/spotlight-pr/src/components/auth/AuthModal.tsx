@@ -6,11 +6,14 @@ import { X, Mail, Lock, User, Phone, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 type Mode = "sign-in" | "sign-up";
 
 export function AuthModal() {
   const { showAuthModal, closeAuthModal } = useAuth();
+  const { language } = useLanguage();
+  const tr = (en: string, es: string) => language === "es" ? es : en;
   const [, setLocation] = useLocation();
   const [mode, setMode] = useState<Mode>("sign-in");
   const [email, setEmail] = useState("");
@@ -50,7 +53,7 @@ export function AuthModal() {
   async function handleForgotPassword() {
     reset();
     if (!email.trim()) {
-      setError("Enter your email above, then tap “Forgot password”.");
+      setError(tr("Enter your email above, then tap “Forgot password”.", "Escribe tu correo y luego toca «¿Olvidaste tu contraseña?»."));
       return;
     }
     setLoading(true);
@@ -58,9 +61,9 @@ export function AuthModal() {
       const redirectTo = `${window.location.origin}${import.meta.env.BASE_URL}`;
       const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo });
       if (error) throw error;
-      setSuccess("Password reset link sent! Check your email and follow the link to set a new password.");
+      setSuccess(tr("Password reset link sent! Check your email and follow the link to set a new password.", "Si el correo está registrado, recibirás un enlace para establecer una contraseña nueva."));
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Couldn't send the reset link. Please try again.");
+      setError(err instanceof Error ? err.message : tr("Couldn't send the reset link. Please try again.", "No pudimos enviar el enlace. Intenta de nuevo."));
     } finally {
       setLoading(false);
     }
@@ -69,16 +72,16 @@ export function AuthModal() {
   async function handlePhoneLogin() {
     reset();
     if (!smsPhone.trim()) {
-      setError("Enter your phone number to get a login link by text.");
+      setError(tr("Enter your phone number to get a login link by text.", "Escribe tu teléfono para recibir un enlace de acceso por texto."));
       return;
     }
     setLoading(true);
     try {
       const { data, error } = await supabase.functions.invoke("phone-login", { body: { phone: smsPhone.trim() } });
       if (error) throw error;
-      setSuccess((data as any)?.message || "If that number is registered, a login link is on its way by text. Tap it to sign in.");
+      setSuccess((data as any)?.message || tr("If that number is registered, a login link is on its way by text. Tap it to sign in.", "Si ese número está registrado, recibirás un enlace por texto para iniciar sesión."));
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Couldn't send the text link. Please try again.");
+      setError(err instanceof Error ? err.message : tr("Couldn't send the text link. Please try again.", "No pudimos enviar el enlace por texto. Intenta de nuevo."));
     } finally {
       setLoading(false);
     }
@@ -129,12 +132,12 @@ export function AuthModal() {
           setLocation("/welcome");
           return;
         }
-        setSuccess("Account created! Check your email to confirm your address, then sign in.");
+        setSuccess(tr("Account created! Check your email to confirm your address, then sign in.", "¡Cuenta creada! Confirma tu correo y luego inicia sesión."));
         setLoading(false);
         return;
       }
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+      setError(err instanceof Error ? err.message : tr("Something went wrong. Please try again.", "Algo salió mal. Intenta de nuevo."));
     } finally {
       setLoading(false);
     }
@@ -143,11 +146,12 @@ export function AuthModal() {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={closeAuthModal} />
-      <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden">
+      <div role="dialog" aria-modal="true" aria-label={tr("Spotlight sign in", "Inicio de sesión de Spotlight")} className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 max-h-[90dvh] overflow-y-auto">
         {/* Header */}
         <div className="bg-gradient-to-br from-primary to-primary/80 p-6 text-white">
           <button
             onClick={closeAuthModal}
+            aria-label={tr("Close sign-in form", "Cerrar inicio de sesión")}
             className="absolute top-4 right-4 text-white/70 hover:text-white transition-colors"
           >
             <X className="w-5 h-5" />
@@ -157,7 +161,7 @@ export function AuthModal() {
             <span className="text-xl">🇵🇷</span>
           </div>
           <p className="text-white/80 text-sm">
-            {mode === "sign-in" ? "Welcome back! Sign in to your account." : "Create your account to get started."}
+            {mode === "sign-in" ? tr("Welcome back! Sign in to your account.", "Inicia sesión en tu cuenta.") : tr("Create your account to get started.", "Crea tu cuenta para empezar.")}
           </p>
         </div>
 
@@ -174,7 +178,7 @@ export function AuthModal() {
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              Sign In
+              {tr("Sign In", "Iniciar sesión")}
             </button>
             <button
               type="button"
@@ -185,18 +189,18 @@ export function AuthModal() {
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              Create Account
+              {tr("Create Account", "Crear cuenta")}
             </button>
           </div>
 
           {error && (
-            <div className="mb-4 p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-sm">
+            <div role="alert" className="mb-4 p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-sm">
               {error}
             </div>
           )}
 
           {success && (
-            <div className="mb-4 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
+            <div role="status" className="mb-4 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
               {success}
             </div>
           )}
@@ -204,7 +208,7 @@ export function AuthModal() {
           <form onSubmit={handleSubmit} className="space-y-4">
             {mode === "sign-up" && (
               <div className="space-y-1.5">
-                <Label htmlFor="fullName">Full Name</Label>
+                <Label htmlFor="fullName">{tr("Full Name", "Nombre completo")}</Label>
                 <div className="relative">
                   <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input
@@ -222,7 +226,7 @@ export function AuthModal() {
 
             {mode === "sign-up" && (
               <div className="space-y-1.5">
-                <Label htmlFor="phone">Phone <span className="text-muted-foreground font-normal">(optional — for quick login)</span></Label>
+                <Label htmlFor="phone">{tr("Phone", "Teléfono")} <span className="text-muted-foreground font-normal">{tr("(optional — for quick login)", "(opcional, para iniciar sesión por texto)")}</span></Label>
                 <div className="relative">
                   <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input
@@ -243,7 +247,7 @@ export function AuthModal() {
                       className="mt-0.5 h-4 w-4 rounded border-border accent-primary"
                     />
                     <span>
-                      Text me essential account and service updates. Message frequency varies; message and data rates may apply. Reply STOP to opt out or HELP for help. Consent is optional and is not a condition of using Spotlight.
+                      {tr("Text me essential account and service updates. Message frequency varies; message and data rates may apply. Reply STOP to opt out or HELP for help. Consent is optional and is not a condition of using Spotlight.", "Envíame actualizaciones esenciales de mi cuenta y del servicio por texto. La frecuencia varía y pueden aplicar cargos de mensajes y datos. Responde STOP para cancelar o HELP para recibir ayuda. El consentimiento es opcional y no es requisito para usar Spotlight.")}
                     </span>
                   </label>
                 )}
@@ -251,12 +255,13 @@ export function AuthModal() {
             )}
 
             <div className="space-y-1.5">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">{tr("Email", "Correo electrónico")}</Label>
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
                   id="email"
                   type="email"
+                  autoComplete="email"
                   placeholder="ana@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -267,13 +272,14 @@ export function AuthModal() {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password">{tr("Password", "Contraseña")}</Label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
                   id="password"
                   type="password"
-                  placeholder={mode === "sign-up" ? "At least 6 characters" : "Your password"}
+                  autoComplete={mode === "sign-up" ? "new-password" : "current-password"}
+                  placeholder={mode === "sign-up" ? tr("At least 6 characters", "Al menos 6 caracteres") : tr("Your password", "Tu contraseña")}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="pl-9"
@@ -286,29 +292,29 @@ export function AuthModal() {
             {mode === "sign-in" && (
               <div className="text-right -mt-2">
                 <button type="button" onClick={handleForgotPassword} className="text-xs font-medium text-primary hover:underline">
-                  Forgot password?
+                  {tr("Forgot password?", "¿Olvidaste tu contraseña?")}
                 </button>
               </div>
             )}
 
             <Button type="submit" className="w-full" disabled={loading}>
               {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-              {mode === "sign-in" ? "Sign In" : "Create Account"}
+              {mode === "sign-in" ? tr("Sign In", "Iniciar sesión") : tr("Create Account", "Crear cuenta")}
             </Button>
 
             {mode === "sign-in" && (
               <div className="pt-1">
                 <div className="relative my-3 text-center">
                   <div className="absolute inset-x-0 top-1/2 border-t border-border" />
-                  <span className="relative z-10 text-xs text-muted-foreground bg-white px-2">or</span>
+                  <span className="relative z-10 text-xs text-muted-foreground bg-white px-2">{tr("or", "o")}</span>
                 </div>
                 {!smsMode ? (
                   <button type="button" onClick={() => { reset(); setSmsMode(true); }} className="w-full text-sm font-medium text-primary hover:underline">
-                    📱 Log in with a text link instead
+                    {tr("📱 Log in with a text link instead", "Inicia sesión con un enlace por texto")}
                   </button>
                 ) : (
                   <div className="space-y-2">
-                    <Label htmlFor="smsPhone">Phone number</Label>
+                    <Label htmlFor="smsPhone">{tr("Phone number", "Número de teléfono")}</Label>
                     <div className="relative">
                       <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                       <Input id="smsPhone" type="tel" placeholder="(787) 555-1234" value={smsPhone} onChange={(e) => setSmsPhone(e.target.value)} className="pl-9" />
@@ -324,7 +330,7 @@ export function AuthModal() {
           </form>
 
           <p className="mt-4 text-center text-xs text-muted-foreground">
-            By continuing, you agree to our Terms of Service and Privacy Policy.
+            {tr("By continuing, you agree to our Terms of Service and Privacy Policy.", "Al continuar, aceptas nuestros Términos de servicio y la Política de privacidad.")}
           </p>
         </div>
       </div>

@@ -15,6 +15,7 @@
  * clear "coming soon" error so those isolated UI panels show an error state
  * instead of silently failing.
  */
+import { BUSINESS_SELECT } from "@/lib/businessProjection";
 import { supabase } from "@/lib/supabase";
 import { publishCrmEvent, type DeliveryResult } from "@/lib/crmEvents";
 import { setApiHandler, type ApiHandlerRequest } from "@workspace/api-client-react";
@@ -161,6 +162,7 @@ function mapBusiness(row: any): any {
     menuUrl: row.menu_url ?? undefined,
     specialOffer: row.special_offer ?? null,
     isClaimed: !!row.is_claimed,
+    isVerified: !!row.business_verifications?.verified_at,
     pageViews: row.page_views ?? 0,
     websiteClicks: row.website_clicks ?? 0,
     mapsClicks: row.maps_clicks ?? 0,
@@ -224,7 +226,7 @@ async function categoryIdFromSlug(slug?: string): Promise<number | undefined> {
   return data?.id;
 }
 
-const BUSINESS_SELECT = "*, categories(name)";
+
 const REVIEW_SELECT = "*, users(first_name,last_name,username,profile_image_url)";
 
 function throwSb(error: { message: string; code?: string } | null) {
@@ -236,6 +238,16 @@ function throwSb(error: { message: string; code?: string } | null) {
 }
 
 // ── router ───────────────────────────────────────────────────────────────────
+
+async function attachAdminContacts(rows: any[]) {
+  if (!rows.length) return rows;
+  const { data, error } = await supabase.from("admin_listing_contacts")
+    .select("business_id,owner_name,owner_phone,owner_contact_email")
+    .in("business_id", rows.map(row => row.id));
+  throwSb(error);
+  const contacts = new Map((data ?? []).map(c => [c.business_id, c]));
+  return rows.map(row => ({ ...row, ...contacts.get(row.id) }));
+}
 
 async function handle(req: ApiHandlerRequest): Promise<unknown> {
   const { method, path, query, body } = req;
@@ -325,6 +337,9 @@ async function handle(req: ApiHandlerRequest): Promise<unknown> {
         hours: b.hours ?? null,
         social_links: b.socialLinks ?? null,
         owner_id: uid,
+        owner_name: b.ownerName ?? null,
+        owner_phone: b.ownerPhone ?? null,
+        owner_contact_email: b.ownerContactEmail ?? null,
         is_claimed: true,
         source: "user_submitted",
         status: isAdminSubmitter ? "approved" : "pending",
@@ -340,7 +355,7 @@ async function handle(req: ApiHandlerRequest): Promise<unknown> {
       // GET /api/businesses/:id
       if (method === "GET") {
         const numeric = /^\d+$/.test(id);
-        let q = supabase.from("businesses").select(BUSINESS_SELECT).is("archived_at", null);
+        let q = supabase.from("businesses").select(`${BUSINESS_SELECT},owner_id`).is("archived_at", null);
         q = numeric ? q.eq("id", Number(id)) : q.eq("slug", id);
         const { data, error } = await q.maybeSingle();
         throwSb(error);
@@ -420,8 +435,8 @@ async function handle(req: ApiHandlerRequest): Promise<unknown> {
         data: rest ?? {},
       });
       throwSb(error);
-      const { data: inqBiz } = await supabase.from("businesses").select("id, name, owner_name, owner_contact_email, owner_phone").eq("id", Number(id)).is("archived_at", null).maybeSingle();
-      void publishAutomationEvent("new_inquiry", { ...bizFromRow(inqBiz), inquiryFrom: name, inquiryMessage: (rest as any)?.message, message: (rest as any)?.message });
+      // crm-event resolves the recipient server-side from businessId.
+      void publishAutomationEvent("new_inquiry", { id: Number(id), businessId: Number(id), inquiryFrom: name, inquiryMessage: (rest as any)?.message, message: (rest as any)?.message });
       return { success: true };
     }
 
@@ -535,7 +550,7 @@ async function handle(req: ApiHandlerRequest): Promise<unknown> {
         const { data, count, error } = await q;
         throwSb(error);
         const total = count ?? 0;
-        return { businesses: (data ?? []).map(mapBusiness), total, page, limit, totalPages: Math.max(1, Math.ceil(total / limit)) };
+        return { businesses: (await attachAdminContacts(data ?? [])).map(mapBusiness), total, page, limit, totalPages: Math.max(1, Math.ceil(total / limit)) };
       }
       if (id && action === "approve" && method === "POST") {
         const { data, error } = await supabase.from("businesses").update({ status: "approved" }).eq("id", Number(id)).select(BUSINESS_SELECT).single();
@@ -693,9 +708,9 @@ async function handle(req: ApiHandlerRequest): Promise<unknown> {
         return fnData;
       }
       if (!id && method === "GET") {
-        const { data, error } = await supabase.from("businesses").select(BUSINESS_SELECT).eq("source", "spotlight_rep").is("archived_at", null).order("created_at", { ascending: false });
+        const { data, error } = await supabase.from("businesses").select(`${BUSINESS_SELECT},added_by_rep_id`).eq("source", "spotlight_rep").is("archived_at", null).order("created_at", { ascending: false });
         throwSb(error);
-        return { leads: (data ?? []).map(mapLead), total: (data ?? []).length };
+        return { leads: (await attachAdminContacts(data ?? [])).map(mapLead), total: (data ?? []).length };
       }
       if (!id && method === "POST") {
         const uid = await requireUserId();
@@ -839,7 +854,10 @@ async function handle(req: ApiHandlerRequest): Promise<unknown> {
         return mapBusiness(data);
       }
       if (tbId && tbAction === "verify" && method === "POST") {
-        const { data, error } = await supabase.from("businesses").update({ status: "approved" }).eq("id", Number(tbId)).select(BUSINESS_SELECT).single();
+        const { error: verifyError } = await supabase.from("business_verifications")
+          .insert({ business_id: Number(tbId) });
+        if (verifyError?.code !== "23505") throwSb(verifyError);
+        const { data, error } = await supabase.from("businesses").select(BUSINESS_SELECT).eq("id", Number(tbId)).single();
         throwSb(error);
         return mapBusiness(data);
       }
