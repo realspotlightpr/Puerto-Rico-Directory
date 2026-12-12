@@ -1,3 +1,5 @@
+import { ListingArtwork, ListingInitials } from "@/components/business/ListingArtwork";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useParams, Link } from "wouter";
 import { useAuth } from "@workspace/replit-auth-web";
@@ -237,6 +239,7 @@ function ReviewForm({ businessId, onPosted }: { businessId: number; onPosted: ()
 }
 
 export default function BusinessDetail() {
+  const { language } = useLanguage();
   const { id } = useParams();
   const [loading, setLoading] = useState(true);
   const [business, setBusiness] = useState<any | null>(null);
@@ -395,17 +398,23 @@ export default function BusinessDetail() {
       {/* Hero */}
       <Card className="overflow-hidden">
         <div className="relative h-56 sm:h-72 w-full overflow-hidden bg-muted">
-          <img src={b.cover_url || `${import.meta.env.BASE_URL}images/hero-bg.png`} alt={b.name} className="w-full h-full object-cover" />
+          {b.cover_url
+            ? <img src={b.cover_url} alt={b.name} className="w-full h-full object-cover" />
+            : <ListingArtwork category={catName} municipality={b.municipality} label={language === "es" ? "Arte de Spotlight, no es una foto del negocio" : "Spotlight artwork, not a business photo"} />}
           <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/10" />
           <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/80 to-transparent" />
           <div className="absolute top-4 left-4 z-10 flex gap-1.5 flex-wrap">
             {isVerified && (<Badge className="bg-emerald-500 hover:bg-emerald-500 text-white font-semibold shadow-lg flex items-center gap-1"><ShieldCheck className="w-3 h-3" /> Verified</Badge>)}
             {isClaimed && (<Badge className="bg-blue-500 hover:bg-blue-500 text-white font-semibold shadow-lg flex items-center gap-1"><BadgeCheck className="w-3 h-3" /> Claimed</Badge>)}
+            {!isVerified && !isClaimed && <Badge variant="outline" className="border-white/45 bg-black/50 text-white">{language === "es" ? "Sin verificar" : "Unverified"}</Badge>}
             {b.featured && (<Badge className="bg-secondary hover:bg-secondary text-white font-semibold shadow-lg">Featured</Badge>)}
           </div>
+          {!b.cover_url && <span className="absolute bottom-2 right-3 z-10 hidden rounded bg-black/60 px-2 py-1 text-[10px] text-white sm:block">{language === "es" ? "Arte de Spotlight · No es una foto del local" : "Spotlight artwork · Not a photo of the business"}</span>}
           <div className="absolute bottom-4 left-4 right-4 flex items-end gap-4">
             <div className="w-20 h-20 rounded-xl bg-white p-1 shadow-lg shrink-0 overflow-hidden">
-              <img src={b.logo_url || `${import.meta.env.BASE_URL}images/placeholder-logo.png`} alt={`${b.name} logo`} className="w-full h-full object-cover rounded-lg" />
+              {b.logo_url
+                ? <img src={b.logo_url} alt={`${b.name} logo`} className="w-full h-full object-cover rounded-lg" />
+                : <ListingInitials name={b.name} />}
             </div>
             <div className="text-white pb-1 min-w-0" style={{ textShadow: "0 2px 6px rgba(0,0,0,0.75)" }}>
               <h1 className="font-display text-2xl sm:text-3xl font-bold leading-tight truncate text-white">{b.name}</h1>
