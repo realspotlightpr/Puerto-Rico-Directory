@@ -17,7 +17,7 @@
 
 ## Provider incident
 
-Set `CRM_MESSAGING_ENABLED=false` to stop new sends while retaining source events. Do not delete pending events. If observation fallback is still active, decide explicitly whether HighLevel delivery should continue; avoid sending through both providers. Resume oldest events first after provider recovery and monitor suppression/STOP responses.
+Set `CRM_MESSAGING_ENABLED=false` to stop new sends while retaining source events. Do not delete pending events. Do not enable the retired CRM during recovery. Keep email sign-in available and check queued alerts for duplicates. Resume oldest events first after provider recovery and monitor suppression/STOP responses.
 
 ## Migration incident
 
