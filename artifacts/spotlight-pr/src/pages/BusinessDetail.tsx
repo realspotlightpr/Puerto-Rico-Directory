@@ -1,4 +1,3 @@
-import { ListingArtwork, ListingInitials } from "@/components/business/ListingArtwork";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useParams, Link } from "wouter";
@@ -117,25 +116,12 @@ function NearbyCard({ b }: { b: NearbyBusiness }) {
   return (
     <Link href={`/businesses/${b.slug || b.id}`}>
       <div className="group h-full bg-card rounded-2xl overflow-hidden border border-border/60 shadow-sm transition-all duration-300 hover:shadow-xl hover:-translate-y-1 hover:border-primary/30">
-        <div className="relative h-32 w-full overflow-hidden bg-muted">
-          <img
-            src={b.cover_url || `${import.meta.env.BASE_URL}images/hero-bg.png`}
-            alt={b.name}
-            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent" />
-          <div className="absolute bottom-3 left-3 right-3 flex items-end gap-2">
-            <div className="w-10 h-10 rounded-lg bg-white p-0.5 shadow-lg shrink-0 overflow-hidden">
-              <img
-                src={b.logo_url || `${import.meta.env.BASE_URL}images/placeholder-logo.png`}
-                alt={`${b.name} logo`}
-                className="w-full h-full object-cover rounded-md"
-              />
-            </div>
-            <div className="text-white pb-0.5 overflow-hidden">
-              <h3 className="font-display font-bold text-sm leading-tight truncate !text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.95)]">{b.name}</h3>
-              <p className="text-white/90 text-xs truncate drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)]">{b.categories?.name || "Local Business"}</p>
-            </div>
+        {b.cover_url && <div className="h-32 overflow-hidden"><img src={b.cover_url} alt={b.name} loading="lazy" decoding="async" className="h-full w-full object-cover" /></div>}
+        <div className="flex items-center gap-2 p-3 pb-1">
+          {b.logo_url && <img src={b.logo_url} alt={`${b.name} logo`} loading="lazy" decoding="async" className="h-9 w-9 shrink-0 rounded-md border bg-white p-0.5 object-contain" />}
+          <div className="min-w-0">
+            <h3 className="font-display font-bold text-sm leading-tight">{b.name}</h3>
+            <p className="text-xs text-muted-foreground mt-1">{b.categories?.name || "Local Business"}</p>
           </div>
         </div>
         <div className="p-3 flex items-center justify-between">
@@ -397,32 +383,21 @@ export default function BusinessDetail() {
 
       {/* Hero */}
       <Card className="overflow-hidden">
-        <div className="relative h-56 sm:h-72 w-full overflow-hidden bg-muted">
-          {b.cover_url
-            ? <img src={b.cover_url} alt={b.name} className="w-full h-full object-cover" />
-            : <ListingArtwork category={catName} municipality={b.municipality} label={language === "es" ? "Arte de Spotlight, no es una foto del negocio" : "Spotlight artwork, not a business photo"} />}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/10" />
-          <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/80 to-transparent" />
-          <div className="absolute top-4 left-4 z-10 flex gap-1.5 flex-wrap">
-            {isVerified && (<Badge className="bg-emerald-500 hover:bg-emerald-500 text-white font-semibold shadow-lg flex items-center gap-1"><ShieldCheck className="w-3 h-3" /> Verified</Badge>)}
-            {isClaimed && (<Badge className="bg-blue-500 hover:bg-blue-500 text-white font-semibold shadow-lg flex items-center gap-1"><BadgeCheck className="w-3 h-3" /> Claimed</Badge>)}
-            {!isVerified && !isClaimed && <Badge variant="outline" className="border-white/45 bg-black/50 text-white">{language === "es" ? "Sin verificar" : "Unverified"}</Badge>}
-            {b.featured && (<Badge className="bg-secondary hover:bg-secondary text-white font-semibold shadow-lg">Featured</Badge>)}
-          </div>
-          {!b.cover_url && <span className="absolute bottom-2 right-3 z-10 hidden rounded bg-black/60 px-2 py-1 text-[10px] text-white sm:block">{language === "es" ? "Arte de Spotlight · No es una foto del local" : "Spotlight artwork · Not a photo of the business"}</span>}
-          <div className="absolute bottom-4 left-4 right-4 flex items-end gap-4">
-            <div className="w-20 h-20 rounded-xl bg-white p-1 shadow-lg shrink-0 overflow-hidden">
-              {b.logo_url
-                ? <img src={b.logo_url} alt={`${b.name} logo`} className="w-full h-full object-cover rounded-lg" />
-                : <ListingInitials name={b.name} />}
+        {b.cover_url && <div className="h-48 sm:h-64 overflow-hidden"><img src={b.cover_url} alt={b.name} className="h-full w-full object-cover" /></div>}
+        <div className="flex items-start gap-4 p-5 sm:p-7">
+          {b.logo_url && <img src={b.logo_url} alt={`${b.name} logo`} className="h-16 w-16 sm:h-20 sm:w-20 shrink-0 rounded-lg border bg-white p-1 object-contain" />}
+          <div className="min-w-0">
+            <div className="mb-2 flex flex-wrap gap-1.5">
+              {isVerified && <Badge className="gap-1 bg-emerald-500 text-white"><ShieldCheck className="w-3 h-3" /> Verified</Badge>}
+              {isClaimed && <Badge className="gap-1 bg-blue-500 text-white"><BadgeCheck className="w-3 h-3" /> Claimed</Badge>}
+              {!isVerified && !isClaimed && <Badge variant="outline">{language === "es" ? "Sin verificar" : "Unverified"}</Badge>}
+              {b.featured && <Badge className="bg-secondary text-white">Featured</Badge>}
             </div>
-            <div className="text-white pb-1 min-w-0" style={{ textShadow: "0 2px 6px rgba(0,0,0,0.75)" }}>
-              <h1 className="font-display text-2xl sm:text-3xl font-bold leading-tight truncate text-white">{b.name}</h1>
-              <p className="text-white text-sm font-medium">{catName}{b.municipality ? ` · ${b.municipality}` : ""}</p>
-              <div className="flex items-center gap-x-3 gap-y-1 mt-1 flex-wrap">
-                {b.review_count > 0 && <div className="flex items-center gap-2"><Stars rating={rating} /><span className="text-sm text-white">{rating.toFixed(1)} ({b.review_count} {b.review_count === 1 ? "review" : "reviews"})</span></div>}
-                <span className="text-sm text-white flex items-center gap-1"><Bookmark className="w-4 h-4 fill-white/25" /> {saveCount} {saveCount === 1 ? "save" : "saves"}</span>
-              </div>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold leading-tight text-foreground">{b.name}</h1>
+            <p className="mt-1 text-sm font-medium text-muted-foreground">{catName}{b.municipality ? ` · ${b.municipality}` : ""}</p>
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+              {b.review_count > 0 && <div className="flex items-center gap-2"><Stars rating={rating} /><span>{rating.toFixed(1)} ({b.review_count} {b.review_count === 1 ? "review" : "reviews"})</span></div>}
+              <span className="flex items-center gap-1"><Bookmark className="h-4 w-4" /> {saveCount} {saveCount === 1 ? "save" : "saves"}</span>
             </div>
           </div>
         </div>
@@ -517,7 +492,7 @@ export default function BusinessDetail() {
             {(b.address || b.municipality) && (
               <div className="grid grid-cols-2 gap-2 pt-1">
                 <a href={`https://maps.apple.com/?q=${encodeURIComponent([b.name, b.address, b.municipality, "Puerto Rico"].filter(Boolean).join(", "))}`} target="_blank" rel="noopener noreferrer" onClick={() => track(b.id, "maps_click")} className="flex items-center justify-center gap-1.5 py-2 rounded-xl border text-xs font-semibold hover:bg-muted"><MapPin className="w-3.5 h-3.5 text-primary" /> Apple Maps</a>
-                <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([b.name, b.address, b.municipality, "Puerto Rico"].filter(Boolean).join(", "))}`} target="_blank" rel="noopener noreferrer" onClick={() => track(b.id, "maps_click")} className="flex items-center justify-center gap-1.5 py-2 rounded-xl border text-xs font-semibold hover:bg-muted"><MapPin className="w-3.5 h-3.5 text-primary" /> Google Maps</a>
+                <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([b.name, b.address, b.municipality, "Puerto Rico"].filter(Boolean).join(", "))}`} target="_blank" rel="noopener noreferrer" onClick={() => track(b.id, "maps_click")} className="flex items-center justify-center gap-1.5 py-2 rounded-xl border text-xs font-semibold hover:bg-muted"><MapPin className="w-3.5 h-3.5 text-primary" /> {language === "es" ? "Ver en Google Maps" : "View on Google Maps"}</a>
               </div>
             )}
           </CardContent></Card>
