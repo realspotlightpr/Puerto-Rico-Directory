@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { MapPin, Phone, Globe, Mail, ShieldCheck, BadgeCheck, Star, Clock, Tag, ExternalLink, Facebook, Instagram, Twitter, Youtube, Loader2, Bookmark } from "lucide-react";
+import { BUSINESS_SELECT } from "@/lib/businessProjection";
 import { supabase } from "@/lib/supabase";
 import DOMPurify from "dompurify";
 import { ClaimBusinessModal } from "@/components/business/ClaimBusinessModal";
@@ -280,7 +281,7 @@ export default function BusinessDetail() {
       if (showSpinner) setLoading(true);
       const raw = (id || "").trim();
       const numeric = Number(raw);
-      let query = supabase.from("businesses").select("*, categories(name)").eq("status", "approved");
+      let query = supabase.from("businesses").select(BUSINESS_SELECT).is("archived_at", null).eq("status", "approved");
       query = (!Number.isNaN(numeric) && raw !== "") ? query.eq("id", numeric) : query.eq("slug", raw);
       const { data, error } = await query.maybeSingle();
       if (error) throw error;
@@ -384,7 +385,7 @@ export default function BusinessDetail() {
   const rating = Number(b.average_rating || 0);
   const hasSocial = social.facebook || social.instagram || social.tiktok || social.twitter || social.youtube;
   const publicWebsite = isStandaloneWebsite(b.website) ? b.website : null;
-  const isVerified = b.status === "approved";
+  const isVerified = !!b.business_verifications?.verified_at;
   const isClaimed = !!b.is_claimed;
 
   return (

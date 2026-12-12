@@ -36,6 +36,7 @@ import Saved from "@/pages/Saved";
 import AdminBookings from "@/pages/AdminBookings";
 import GuideDashboard from "@/pages/GuideDashboard";
 import ListBusiness from "@/pages/ListBusiness";
+import ClaimFinder from "@/pages/ClaimFinder";
 import Dashboard from "@/pages/Dashboard";
 import Admin from "@/pages/Admin";
 import AdminContent from "@/pages/AdminContent";
@@ -264,6 +265,7 @@ function Router() {
           <Route path="/launch" component={Launch} />
           <Route path="/welcome" component={Welcome} />
           <Route path="/list-your-business" component={ListBusiness} />
+          <Route path="/claim-your-business" component={ClaimFinder} />
           <Route path="/dashboard" component={Dashboard} />
           <Route path="/admin" component={Admin} />
           <Route path="/admin/content" component={AdminContent} />

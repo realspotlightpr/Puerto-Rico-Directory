@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useAuth } from "@workspace/replit-auth-web";
 import { useListMyBusinesses } from "@workspace/api-client-react";
-import { Link, useLocation } from "wouter";
+import { Link } from "wouter";
 import {
   PlusCircle, Store, Clock, CheckCircle2, XCircle, Settings,
   Eye, Star, MessageSquare, ChevronRight, TrendingUp, AlertCircle, Bot, BarChart3,
@@ -12,6 +12,8 @@ import { format } from "date-fns";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AIAssistant } from "@/components/dashboard/AIAssistant";
+import { OwnerAccess } from "@/components/auth/OwnerAccess";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 function StatusBadge({ status }: { status: string }) {
   if (status === "approved") return <Badge className="bg-emerald-500 hover:bg-emerald-600 gap-1 text-xs"><CheckCircle2 className="w-3 h-3" />Live</Badge>;
@@ -21,25 +23,28 @@ function StatusBadge({ status }: { status: string }) {
 
 export default function Dashboard() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
-  const [, setLocation] = useLocation();
+  const { language } = useLanguage();
+  const es = language === "es";
   const [aiOpen, setAiOpen] = useState(false);
   const [aiBusinessId, setAiBusinessId] = useState<number | null>(null);
   const [aiBusinessName, setAiBusinessName] = useState<string>("");
 
-  const { data, isLoading } = useListMyBusinesses({
+  const { data, isLoading, isError, refetch } = useListMyBusinesses({
     query: { enabled: isAuthenticated }
   });
 
-  useEffect(() => {
-    if (!authLoading && !isAuthenticated) setLocation("/");
-    // Regular users have a profile page instead of a business dashboard
-    if (!authLoading && isAuthenticated && user?.role === "user") setLocation("/profile");
-  }, [authLoading, isAuthenticated, user, setLocation]);
-
-  if (authLoading || !isAuthenticated) return (
-    <div className="min-h-screen flex items-center justify-center">
+  if (authLoading || (isAuthenticated && isLoading)) return (
+    <div className="min-h-[50vh] flex items-center justify-center" role="status" aria-label={es ? "Cargando panel" : "Loading dashboard"}>
       <div className="w-8 h-8 rounded-full border-4 border-primary border-t-transparent animate-spin" />
     </div>
+  );
+  if (!isAuthenticated) return <OwnerAccess />;
+  if (isError) return (
+    <section className="container mx-auto px-4 py-16">
+      <h1 className="text-2xl font-bold">{es ? "No pudimos cargar tus negocios" : "We couldn’t load your listings"}</h1>
+      <p className="my-4 text-muted-foreground">{es ? "Tus perfiles no se han eliminado. Puedes volver a intentar." : "Your listings haven’t been removed. Please try again."}</p>
+      <Button onClick={() => void refetch()}>{es ? "Volver a intentar" : "Try again"}</Button>
+    </section>
   );
 
   const businesses = data?.businesses ?? [];

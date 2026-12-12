@@ -6,13 +6,13 @@ import { Badge } from "@/components/ui/badge";
 import { SavePremiumButton } from "@/components/SavePremiumButton";
 
 interface BusinessCardProps {
-  business: Business & { hasSpotlightReview?: boolean };
+  business: Business & { hasSpotlightReview?: boolean; isVerified?: boolean };
   featured?: boolean;
 }
 
 export function BusinessCard({ business, featured = false }: BusinessCardProps) {
   const isActuallyFeatured = featured || business.featured;
-  const isVerified = business.status === "approved";
+  const isVerified = business.isVerified === true;
   const isClaimed = business.isClaimed;
   const hasSpotlightReview = (business as any).hasSpotlightReview;
   

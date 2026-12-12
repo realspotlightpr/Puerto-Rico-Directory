@@ -403,11 +403,14 @@ export default function TeamDashboard() {
                             <Button
                               size="sm"
                               variant="outline"
-                              className={`rounded-xl gap-1 text-xs ${b.featured ? "border-amber-300 text-amber-700 hover:bg-amber-50" : "border-emerald-300 text-emerald-700 hover:bg-emerald-50"}`}
-                              onClick={() => verifyBusiness({ id: b.id })}
+                              className="rounded-xl gap-1 text-xs border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+                              disabled={!!(b as any).isVerified}
+                              onClick={() => {
+                                if (window.confirm("Have you confirmed this business exists and is currently active?")) verifyBusiness({ id: b.id });
+                              }}
                             >
-                              <Star className={`w-3 h-3 ${b.featured ? "fill-amber-500 text-amber-500" : ""}`} />
-                              {b.featured ? "Featured" : "Feature"}
+                              <CheckCircle2 className="w-3 h-3" />
+                              {(b as any).isVerified ? "Verified" : "Verify"}
                             </Button>
                           )}
                           <a href={`/businesses/${b.slug ?? b.id}`} target="_blank" rel="noopener noreferrer">
