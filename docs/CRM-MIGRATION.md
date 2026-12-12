@@ -1,10 +1,10 @@
-# HighLevel to Supabase CRM migration
+# Supabase CRM migration and delivery setup
 
-Supabase Postgres is Spotlight Puerto Rico's only CRM system of record. Supabase Auth and RLS control access; Edge Functions orchestrate provider-neutral events; Resend sends email and Twilio sends SMS. Cloudflare is not required for CRM storage, migration, or delivery.
+Supabase Postgres is Spotlight Puerto Rico's only CRM system of record. Supabase Auth and RLS control access; Edge Functions orchestrate provider-neutral events; Resend is the prepared email adapter. The replacement SMS sender has not been approved or enabled. Cloudflare is not required for CRM storage, migration, or delivery.
 
 ## Zero-loss migration contract
 
-The migration includes contacts, existing businesses, contact/business relationships, communications and delivery attempts, consent history and provenance, workflows, tags, and audit history. Nothing is deleted from HighLevel during import or verification.
+The migration includes contacts, existing businesses, contact/business relationships, communications and delivery attempts, consent history and provenance, workflows, tags, and audit history. Keep the original source records intact during import and verification.
 
 Every source export must contain:
 
@@ -19,33 +19,31 @@ Run `node scripts/crm-migration/validate-export.mjs export.json report.json` bef
 ## Checkpoints and rollback
 
 1. Take a Supabase physical backup or point-in-time recovery checkpoint and record its recovery timestamp.
-2. Export HighLevel data and store the immutable original in encrypted, access-controlled storage. Record its checksum outside the export directory.
+2. Obtain an authorized source export and store the immutable original in encrypted, access-controlled storage. Record its checksum outside the export directory.
 3. Validate the export. Resolve all errors; document duplicate-identity merge decisions without removing source records.
 4. Insert a `crm_migration_batches` row with source counts, checksum, backup location, rollback deadline, and `validated` status.
 5. Import in this order: tags, contacts, businesses/relationships, consent, conversations/messages, delivery attempts, workflows, audit references.
 6. Upsert each record by `(source, source_id)` and record every result in `crm_migration_items`. Never match solely by display name.
 7. Commit in bounded batches. After each batch, save the source cursor and imported counts in the migration checkpoint.
 8. Reconcile per-entity counts, distinct source IDs, timestamp ranges, provider IDs, and sampled content hashes. A batch cannot become `completed` while any item is `failed` or counts differ.
-9. Run both systems in observation mode. Suppress first-party delivery until Twilio and Resend credentials, consent behavior, and templates are verified.
-10. Enable `CRM_MESSAGING_ENABLED=true`, leave HighLevel fallback enabled, and compare delivery results for each event type.
-11. Disable fallback only after a signed reconciliation report shows zero unexplained differences.
+9. Reconcile the import without sending messages.
+10. Test the configured provider with one authorized test recipient; verify consent, suppression, signed callbacks and delivery receipts.
+11. Enable only the verified event categories after reconciliation and approval. Do not enable retired integrations.
 
-Rollback is batch-scoped. Mark imported records from the failed batch as rolled back or soft-deleted using `crm_migration_items.target_id`; do not delete pre-existing Spotlight records. Restore the Supabase checkpoint only for systemic corruption, not ordinary row-level import errors. HighLevel remains read-only until the rollback deadline expires.
+Rollback is batch-scoped. Mark imported records from the failed batch as rolled back or soft-deleted using `crm_migration_items.target_id`; do not delete pre-existing Spotlight records. Restore the Supabase checkpoint only for systemic corruption, not ordinary row-level import errors.
 
 ## Cutover flags
 
 - `CRM_MESSAGING_ENABLED`: enables Resend/Twilio dispatch in `crm-event`; default must remain false until verified.
-- `VITE_ENABLE_HIGHLEVEL_FALLBACK`: frontend fallback during observation.
-- `ENABLE_HIGHLEVEL_FALLBACK`: admin invitation fallback during observation.
 
 ## Safe deployment order
 
 1. Apply `supabase/migrations/20261101160627_first_party_crm.sql` and verify every CRM table has RLS enabled.
 2. Deploy `crm-event` and `crm-admin` with `CRM_MESSAGING_ENABLED=false`.
-3. Deploy the updated `admin-invite` function, keeping both HighLevel fallback flags enabled.
+3. Verify email-only admin invitations before enabling other channels.
 4. Deploy the web application. Archived rows are filtered by the application, so the database migration must be live first.
 5. Import and reconcile the validated export, then test authenticated owner, admin, and inquiry authorization paths.
-6. Configure Twilio and Resend, enable first-party messaging, and complete the observation period before disabling either fallback flag.
+6. Select and test the replacement notification adapter. Keep email sign-in independent of SMS.
 
 ## Required Supabase Edge Function secrets
 
@@ -67,13 +65,13 @@ The service-role key and provider credentials must never enter Vite variables, b
 
 Browser and static-generation builds use `VITE_SUPABASE_PUBLISHABLE_KEY`. Do not restore a legacy anon JWT to committed deployment configuration.
 
-## Remaining HighLevel cutover work
+## Remaining cutover work
 
 The authoritative parity and acceptance checklist is `docs/CRM-PARITY-CHECKLIST.md`.
 
-- Obtain and validate a complete HighLevel export.
+- Obtain and validate an authorized source export only if a records import is needed.
 - Map the real export fields to the canonical validated bundle and run a dry-run reconciliation before writing production records.
 - Replace the social planner with direct social-platform OAuth adapters.
 - Replace `login.spotlightpuertorico.com/payment-link/*` checkout URLs with the chosen payment processor and first-party entitlement webhooks.
 - Verify Twilio status callbacks, inbound STOP/START handling, Resend delivery webhooks, and suppression propagation.
-- After observation, remove fallback functions, `/highlevel/*` routes, `businesses.highlevel_api_key`, and HighLevel secrets in a separately reviewed migration.
+- Retire unused functions, routes, fields, and secrets in a separately reviewed migration; do not remove historical consent or delivery records.
